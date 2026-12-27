@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0B0F17">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Aero Network — Analisis Wi-Fi &amp; Survei Lokasi</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <!-- Unpaired Mobile / Companion Pairing Screen -->
+  <section id="pair-gate" class="pair-gate" hidden aria-labelledby="pair-gate-title">
+    <div class="pair-card">
+      <div class="brand-lockup">
+        <img src="/icon.svg" alt="" class="brand-icon" width="32" height="32">
+        <div>
+          <h1 id="pair-gate-title" class="pair-title">Hubungkan ke Aero Network</h1>
+          <p class="muted-sm">Masukkan kode pairing atau pindai QR dari laptop utama.</p>
+        </div>
+      </div>
+
+      <form id="pair-form" class="stack-md">
+        <div class="field">
+          <label for="pair-code-input">Kode Pairing</label>
+          <input id="pair-code-input" type="text" required autocomplete="off" placeholder="Tempel kode dari laptop">
+        </div>
+        <div class="field">
+          <label for="pair-name-input">Nama Perangkat Ini</label>
+          <input id="pair-name-input" type="text" maxlength="48" placeholder="Mis. HP Android / iPhone">
+        </div>
+        <div class="field">
+          <label for="pair-role-select">Fungsi Perangkat</label>
+          <select id="pair-role-select">
+            <option value="ROAM">HP untuk survei (dibawa berjalan)</option>
+            <option value="PROBE">Perangkat pembanding (tetap di satu titik)</option>
+          </select>
+        </div>
+        <p id="pair-error" class="form-error" role="alert" hidden></p>
+        <button type="submit" id="pair-submit-btn" class="btn btn-primary btn-full">Hubungkan Sekarang</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Main Application Shell -->
+  <div id="app-shell" class="app-shell" hidden>
+    <!-- Desktop Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Navigasi utama">
+      <div class="sidebar-head">
+        <div class="brand-lockup">
+          <img src="/icon.svg" alt="" class="brand-icon" width="28" height="28">
+          <div class="brand-meta">
+            <span class="brand-name">Aero Network</span>
+            <span id="sidebar-version" class="version-tag">v2.0.0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-status">
+        <div class="status-row">
+          <span id="sidebar-status-badge" class="status-pill" data-tone="neutral">Memeriksa...</span>
+        </div>
+        <div id="sidebar-ssid" class="sidebar-ssid">Belum terhubung</div>
+        <div id="sidebar-role-label" class="muted-xs">Laptop utama</div>
+      </div>
+
+      <nav class="sidebar-nav" role="tablist" aria-label="Halaman aplikasi">
+        <button type="button" class="nav-item active" role="tab" id="tab-overview" data-view="overview" aria-selected="true" aria-controls="view-overview">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Ringkasan</span>
+        </button>
+        <button type="button" class="nav-item" role="tab" id="tab-monitor" data-view="monitor" aria-selected="false" aria-controls="view-monitor">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Monitor</span>
+        </button>
+        <button type="button" class="nav-item" role="tab" id="tab-survey" data-view="survey" aria-selected="false" aria-controls="view-survey">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+          <span>Survei</span>
+        </button>
+        <button type="button" class="nav-item" role="tab" id="tab-map" data-view="map" aria-selected="false" aria-controls="view-map">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>Peta</span>
+        </button>
+        <button type="button" class="nav-item" role="tab" id="tab-devices" data-view="devices" aria-selected="false" aria-controls="view-devices">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="14" height="12" rx="2"/><rect x="16" y="8" width="6" height="12" rx="1"/></svg>
+          <span>Perangkat</span>
+          <span id="sidebar-dev-count" class="count-badge">1</span>
+        </button>
+        <button type="button" class="nav-item" role="tab" id="tab-history" data-view="history" aria-selected="false" aria-controls="view-history">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+          <span>Riwayat</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button type="button" id="btn-sidebar-pair" class="btn btn-primary btn-full host-only">Hubungkan HP</button>
+        <div class="sidebar-util-row">
+          <button type="button" id="btn-open-settings" class="btn btn-ghost btn-sm">Pengaturan</button>
+          <button type="button" id="btn-open-about" class="btn btn-ghost btn-sm">Tentang</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-col">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <img src="/icon.svg" alt="" class="mobile-brand-ico" width="24" height="24">
+          <h1 id="page-title" class="page-title">Ringkasan</h1>
+          <span id="topbar-live-pill" class="status-pill compact" data-tone="neutral">Menunggu</span>
+        </div>
+        <div class="topbar-right">
+          <span id="offline-queue-pill" class="queue-pill" hidden>Tertunda: 0</span>
+          <button type="button" id="btn-topbar-check" class="btn btn-secondary btn-sm desktop-only host-only">Cek koneksi</button>
+          <button type="button" id="btn-topbar-pair" class="btn btn-primary btn-sm host-only" aria-label="Hubungkan perangkat">
+            <span class="btn-label-desktop">Hubungkan HP</span>
+            <svg class="btn-ico-mobile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h6"/></svg>
+          </button>
+          <button type="button" id="btn-theme-toggle" class="icon-btn" aria-label="Ganti tema gelap atau terang" title="Ganti tema">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+          <button type="button" id="btn-mobile-settings" class="icon-btn mobile-only" aria-label="Pengaturan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Global Safety / Context Banners -->
+      <div id="banner-tunnel" class="banner banner-warn" hidden role="status">
+        <span><strong>Koneksi lewat internet aktif</strong> — HP terhubung melalui Cloudflare Tunnel. Hanya perangkat dengan kode pairing yang bisa masuk.</span>
+        <button type="button" id="btn-banner-stop-tunnel" class="btn btn-sm btn-danger host-only">Matikan</button>
+      </div>
+      <div id="banner-recovery" class="banner banner-info" hidden role="alert">
+        <span id="banner-recovery-text"></span>
+      </div>
+      <div id="banner-insecure-lan" class="banner banner-info" hidden role="status">
+        <span>Mode Wi-Fi lokal (HTTP): pengukuran respon &amp; penandaan lokasi aktif. Fitur kamera &amp; GPS di HP memerlukan mode <strong>Hubungkan lewat internet (HTTPS)</strong>.</span>
+      </div>
+
+      <!-- Scrollable Workspace -->
+      <main class="workspace">
+        <!-- VIEW 1: RINGKASAN (Fits Above the Fold at 1280x720) -->
+        <section id="view-overview" class="view active" role="tabpanel" aria-labelledby="tab-overview">
+          <!-- 5-Second Verdict Card -->
+          <div class="card verdict-card">
+            <div class="verdict-main">
+              <div class="verdict-head">
+                <span id="verdict-badge" class="status-pill" data-tone="neutral">Menunggu data</span>
+                <span id="verdict-network" class="muted-sm">Jaringan belum terbaca</span>
+              </div>
+              <h2 id="verdict-title" class="verdict-title">Sedang memeriksa kondisi jaringan...</h2>
+              <p id="verdict-detail" class="verdict-detail">Tunggu beberapa detik hingga hasil pengukuran awal tersedia.</p>
+              <div id="workload-strip" class="workload-strip" aria-label="Kelayakan aktivitas"></div>
+            </div>
+
+            <div class="verdict-metrics">
+              <div class="kpi">
+                <span class="kpi-label" id="kpi-primary-label">Sinyal Wi-Fi</span>
+                <strong class="kpi-val mono" id="kpi-primary-val">-</strong>
+                <span class="kpi-sub" id="kpi-primary-sub">-</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Respon (Ping)</span>
+                <strong class="kpi-val mono" id="kpi-ping-val">-</strong>
+                <span class="kpi-sub" id="kpi-ping-sub">Jitter: -</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Kestabilan</span>
+                <strong class="kpi-val mono" id="kpi-score-val">-</strong>
+                <span class="kpi-sub" id="kpi-drop-sub">Gagal: 0%</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Perangkat</span>
+                <strong class="kpi-val mono" id="kpi-devices-val">1</strong>
+                <span class="kpi-sub" id="kpi-winner-sub">Terbaik: -</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Actions + Collapsible Technical Details -->
+          <div class="action-bar">
+            <div class="action-group">
+              <button type="button" id="btn-quick-survey" class="btn btn-primary">Mulai survei</button>
+              <button type="button" id="btn-quick-pair" class="btn btn-secondary host-only">Hubungkan HP</button>
+              <button type="button" id="btn-quick-check" class="btn btn-secondary host-only">Cek koneksi</button>
+              <button type="button" id="btn-quick-history" class="btn btn-ghost">Lihat riwayat</button>
+            </div>
+            <button type="button" id="btn-toggle-tech" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="tech-drawer">
+              Detail teknis
+            </button>
+          </div>
+
+          <div id="tech-drawer" class="card tech-drawer" hidden>
+            <div class="tech-grid" id="tech-details-grid"></div>
+          </div>
+
+          <!-- Full-Width Interactive Live Chart (Above the Fold on 1280x720) -->
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Grafik koneksi langsung</h3>
+                <p id="chart-subtitle" class="muted-xs">Data pengukuran asli (diperbarui otomatis)</p>
+              </div>
+              <div class="chart-controls">
+                <div class="segmented" role="group" aria-label="Pilih metrik grafik">
+                  <button type="button" class="seg-btn active" data-metric="score">Stabilitas</button>
+                  <button type="button" class="seg-btn" data-metric="dbm">Sinyal dBm</button>
+                  <button type="button" class="seg-btn" data-metric="ping">Respon ms</button>
+                </div>
+                <button type="button" id="btn-pause-live" class="btn btn-secondary btn-sm">Jeda</button>
+              </div>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="live-chart" role="img" aria-label="Grafik perubahan koneksi real-time"></canvas>
+            </div>
+            <div id="chart-legend" class="chart-legend"></div>
+          </div>
+
+          <!-- Actionable Recommendations -->
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Saran perbaikan</h3>
+            </div>
+            <ul id="overview-tips" class="tips-list">
+              <li>Menunggu hasil pengukuran...</li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- VIEW 2: MONITOR & LAYERED DIAGNOSTICS -->
+        <section id="view-monitor" class="view" role="tabpanel" aria-labelledby="tab-monitor" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Pemantauan Real-Time</h2>
+                <p id="monitor-updated-at" class="muted-xs">Pembaruan terakhir: -</p>
+              </div>
+              <div class="row-gap-sm">
+                <label class="sr-only" for="select-interval">Interval pemantauan</label>
+                <select id="select-interval" class="select-sm">
+                  <option value="1000">1 detik</option>
+                  <option value="2000" selected>2 detik</option>
+                  <option value="5000">5 detik</option>
+                  <option value="10000">10 detik</option>
+                  <option value="15000">Hemat daya (15 dtk)</option>
+                </select>
+                <button type="button" id="btn-monitor-pause" class="btn btn-secondary btn-sm">Jeda</button>
+              </div>
+            </div>
+
+            <div class="stats-grid-4">
+              <div class="stat-tile"><span class="stat-lbl">Ping Terbaru</span><strong class="stat-val mono" id="mon-ping-latest">-</strong></div>
+              <div class="stat-tile"><span class="stat-lbl">Median Ping</span><strong class="stat-val mono" id="mon-ping-median">-</strong></div>
+              <div class="stat-tile"><span class="stat-lbl">Min / Maks</span><strong class="stat-val mono" id="mon-ping-minmax">-</strong></div>
+              <div class="stat-tile"><span class="stat-lbl">Jitter / Gagal</span><strong class="stat-val mono" id="mon-jitter-drop">-</strong></div>
+            </div>
+          </div>
+
+          <!-- Local Hub Throughput Test -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Uji Kecepatan Wi-Fi Lokal</h3>
+                <p class="muted-xs">Mengukur kecepatan unduh &amp; unggah langsung ke laptop utama tanpa menghabiskan kuota internet.</p>
+              </div>
+              <button type="button" id="btn-run-speedtest" class="btn btn-primary btn-sm">Uji Sekarang</button>
+            </div>
+            <div class="stats-grid-2">
+              <div class="stat-tile"><span class="stat-lbl">Kecepatan Unduh Aktual</span><strong class="stat-val mono" id="speed-down-val">Belum diuji</strong></div>
+              <div class="stat-tile"><span class="stat-lbl">Kecepatan Unggah Aktual</span><strong class="stat-val mono" id="speed-up-val">Belum diuji</strong></div>
+            </div>
+          </div>
+
+          <!-- Layered Diagnostics -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Diagnosis Jaringan Berlapis</h3>
+                <p class="muted-xs">Memisahkan kondisi Wi-Fi, router lokal, DNS, dan jalur internet.</p>
+              </div>
+              <button type="button" id="btn-diag-recheck" class="btn btn-secondary btn-sm host-only">Periksa Ulang</button>
+            </div>
+            <div id="layers-grid" class="layers-grid"></div>
+          </div>
+
+          <!-- Full Wi-Fi Hardware Specs -->
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Informasi Wi-Fi &amp; Adapter</h3>
+              <span class="muted-xs">Data langsung dari sistem operasi</span>
+            </div>
+            <div id="wifi-specs-grid" class="tech-grid"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: SURVEI LOKASI -->
+        <section id="view-survey" class="view" role="tabpanel" aria-labelledby="tab-survey" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Survei Lokasi</h2>
+                <p id="survey-state-desc" class="muted-xs">Berjalan ke beberapa ruangan untuk menemukan sinyal paling stabil.</p>
+              </div>
+              <span id="survey-timer" class="timer-pill mono">00:00</span>
+            </div>
+
+            <div class="field-row">
+              <label class="sr-only" for="survey-title-input">Nama survei</label>
+              <input id="survey-title-input" type="text" maxlength="80" placeholder="Nama survei (mis. Cek Wi-Fi Rumah Lantai 1 &amp; 2)">
+            </div>
+
+            <div class="survey-cta-row">
+              <button type="button" id="btn-survey-start" class="btn btn-primary btn-lg">Mulai survei</button>
+              <button type="button" id="btn-survey-pause" class="btn btn-secondary btn-lg" hidden>Jeda</button>
+              <button type="button" id="btn-survey-stop" class="btn btn-danger btn-lg" hidden>Selesai untuk semua</button>
+              <button type="button" id="btn-pocket-mode" class="btn btn-secondary btn-lg">Mode layar redup</button>
+            </div>
+
+            <div class="survey-meta-row">
+              <span>Lokasi aktif: <strong id="active-spot-text">Belum ditandai</strong></span>
+              <span>Sampel tercatat: <strong id="survey-samples-count" class="mono">0</strong></span>
+            </div>
+          </div>
+
+          <!-- Quick Location Marking -->
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Tandai Lokasi Sekarang</h3>
+              <span class="muted-xs">Ketuk nama ruangan saat tiba di tempat</span>
+            </div>
+            <div id="spot-chips" class="chip-grid">
+              <button type="button" class="chip" data-spot="Ruang Tamu">Ruang Tamu</button>
+              <button type="button" class="chip" data-spot="Kamar Tidur">Kamar Tidur</button>
+              <button type="button" class="chip" data-spot="Dapur">Dapur</button>
+              <button type="button" class="chip" data-spot="Lantai Dua">Lantai Dua</button>
+              <button type="button" class="chip" data-spot="Teras">Teras</button>
+              <button type="button" class="chip" data-spot="Dekat Router">Dekat Router</button>
+            </div>
+            <form id="custom-spot-form" class="inline-form">
+              <label class="sr-only" for="custom-spot-input">Nama lokasi lain</label>
+              <input id="custom-spot-input" type="text" maxlength="64" placeholder="Ketik nama lokasi lain (mis. Ruang Kerja, Lobi)...">
+              <button type="submit" class="btn btn-secondary">Tandai</button>
+              <button type="button" id="btn-save-current-spot" class="btn btn-primary">Simpan Titik</button>
+            </form>
+          </div>
+
+          <!-- Progressive Disclosure: Optional Sensors & Camera (Collapsed & OFF by Default) -->
+          <details class="card accordion">
+            <summary class="accordion-summary">
+              <span>Opsi Tambahan: Sensor Langkah, GPS &amp; Kamera Bukti</span>
+              <span class="muted-xs">Nonaktif default</span>
+            </summary>
+            <div class="accordion-body stack-md">
+              <div class="opt-block">
+                <div class="opt-head">
+                  <div>
+                    <strong>Sensor Langkah &amp; Kompas (Estimasi Relatif)</strong>
+                    <p class="muted-xs">Membantu mencatat kapan kamu berjalan atau berhenti. Bukan pengganti peta presisi.</p>
+                  </div>
+                  <button type="button" id="btn-toggle-motion" class="btn btn-secondary btn-sm">Aktifkan</button>
+                </div>
+                <div id="motion-stats" class="muted-xs mono">Langkah: 0 · Perkiraan jarak: 0 m · Arah: -</div>
+              </div>
+
+              <div class="opt-block">
+                <div class="opt-head">
+                  <div>
+                    <strong>Lokasi GPS (Opsional)</strong>
+                    <p class="muted-xs">Akurasi GPS di dalam ruangan biasanya terbatas (15–50 m). Dapat dimatikan kapan saja.</p>
+                  </div>
+                  <button type="button" id="btn-toggle-gps" class="btn btn-secondary btn-sm">Aktifkan GPS</button>
+                </div>
+                <div id="gps-stats" class="muted-xs mono">GPS tidak aktif</div>
+              </div>
+
+              <div class="opt-block">
+                <div class="opt-head">
+                  <div>
+                    <strong>Kamera Dokumentasi (Lokal Saja)</strong>
+                    <p class="muted-xs">Foto disimpan di perangkat lokal saja dan tidak diunggah ke layanan luar.</p>
+                  </div>
+                  <div class="row-gap-sm">
+                    <button type="button" id="btn-toggle-camera" class="btn btn-secondary btn-sm">Nyalakan Kamera</button>
+                    <button type="button" id="btn-snap-now" class="btn btn-primary btn-sm" hidden>Ambil Foto</button>
+                  </div>
+                </div>
+                <label class="check-row">
+                  <input type="checkbox" id="chk-auto-snap">
+                  <span>Ambil foto otomatis saat sinyal terkuat, melemah drastis, atau pulih dari putus</span>
+                </label>
+                <div id="camera-preview-wrap" class="camera-wrap" hidden>
+                  <span class="rec-indicator">Kamera Aktif</span>
+                  <video id="camera-video" playsinline muted></video>
+                </div>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- VIEW 4: PETA LOKASI & DOKUMENTASI -->
+        <section id="view-map" class="view" role="tabpanel" aria-labelledby="tab-map" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Peta Titik Pengukuran</h2>
+                <p class="muted-xs">Menampilkan titik pengukuran nyata. Unggah denah rumah secara lokal lalu klik di denah untuk menandai posisi.</p>
+              </div>
+              <div class="row-gap-sm">
+                <label class="btn btn-secondary btn-sm file-btn">
+                  Unggah Denah
+                  <input type="file" id="floorplan-input" accept="image/*" hidden>
+                </label>
+                <button type="button" id="btn-clear-pins" class="btn btn-ghost btn-sm">Bersihkan Pin</button>
+              </div>
+            </div>
+            <div class="map-wrap">
+              <canvas id="location-map-canvas" role="img" aria-label="Peta titik pengukuran Wi-Fi"></canvas>
+            </div>
+            <div class="map-legend">
+              <span class="legend-item"><i class="dot dot-excellent"></i>Sangat Kuat</span>
+              <span class="legend-item"><i class="dot dot-good"></i>Baik</span>
+              <span class="legend-item"><i class="dot dot-weak"></i>Lemah</span>
+              <span class="legend-item"><i class="dot dot-critical"></i>Tanpa Koneksi</span>
+            </div>
+          </div>
+
+          <!-- Saved Spots List (Responsive Table -> Cards on Mobile) -->
+          <div class="card">
+            <div class="card-head">
+              <h3 class="card-title">Daftar Lokasi Tersimpan</h3>
+              <button type="button" id="btn-map-save-spot" class="btn btn-primary btn-sm">Simpan Lokasi Saat Ini</button>
+            </div>
+            <div id="spots-container" class="responsive-list"></div>
+          </div>
+
+          <!-- Video Sync & Photo Gallery (Progressive Accordion) -->
+          <details class="card accordion">
+            <summary class="accordion-summary">
+              <span>Dokumentasi Foto &amp; Sinkronisasi Video Lokal</span>
+              <span id="snapshots-count-label" class="muted-xs">0 foto</span>
+            </summary>
+            <div class="accordion-body stack-md">
+              <div class="opt-block">
+                <div class="opt-head">
+                  <div>
+                    <strong>Simpan Gambar dari Video HP</strong>
+                    <p class="muted-xs">Pilih file video rekaman survei dari penyimpanan lokal untuk memotong frame sesuai waktu kejadian.</p>
+                  </div>
+                  <label class="btn btn-secondary btn-sm file-btn">
+                    Pilih Video
+                    <input type="file" id="video-sync-input" accept="video/*" hidden>
+                  </label>
+                </div>
+                <div id="video-sync-wrap" class="stack-sm" hidden>
+                  <video id="video-sync-player" controls playsinline class="sync-video"></video>
+                  <div class="row-gap-sm">
+                    <input id="video-frame-label" type="text" placeholder="Nama lokasi untuk gambar ini...">
+                    <button type="button" id="btn-crop-video-frame" class="btn btn-primary btn-sm">Simpan Gambar dari Video</button>
+                  </div>
+                </div>
+              </div>
+              <div id="snapshots-gallery" class="gallery-grid"></div>
+            </div>
+          </details>
+        </section>
+
+        <!-- VIEW 5: PERANGKAT (Multi-Device) -->
+        <section id="view-devices" class="view" role="tabpanel" aria-labelledby="tab-devices" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Perangkat Terhubung</h2>
+                <p class="muted-xs">Pantau dan kelola laptop utama serta HP pendamping dalam sesi ini.</p>
+              </div>
+              <button type="button" id="btn-devices-add" class="btn btn-primary btn-sm host-only">Hubungkan HP</button>
+            </div>
+            <div id="devices-list" class="responsive-list"></div>
+          </div>
+
+          <div class="card host-only">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Akses Perangkat Pendamping</h3>
+                <p class="muted-xs">Cabut akses perangkat kapan saja jika sudah selesai survei.</p>
+              </div>
+              <button type="button" id="btn-rotate-pair" class="btn btn-secondary btn-sm">Buat Kode Pairing Baru</button>
+            </div>
+            <div id="paired-devices-list" class="responsive-list"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: RIWAYAT & PERBANDINGAN -->
+        <section id="view-history" class="view" role="tabpanel" aria-labelledby="tab-history" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Riwayat Survei</h2>
+                <p class="muted-xs">Buka kembali hasil sebelumnya, ekspor data, atau bandingkan sebelum &amp; sesudah memindah router.</p>
+              </div>
+              <div class="row-gap-sm">
+                <button type="button" id="btn-combine-live" class="btn btn-primary btn-sm host-only">Gabungkan hasil</button>
+                <button type="button" id="btn-export-csv" class="btn btn-secondary btn-sm">Ekspor CSV</button>
+                <button type="button" id="btn-export-json" class="btn btn-ghost btn-sm">Ekspor JSON</button>
+              </div>
+            </div>
+
+            <div class="toolbar-row">
+              <label class="sr-only" for="history-search">Cari riwayat</label>
+              <input id="history-search" type="search" placeholder="Cari nama survei...">
+              <label class="sr-only" for="history-sort">Urutkan</label>
+              <select id="history-sort" class="select-sm">
+                <option value="newest">Terbaru</option>
+                <option value="oldest">Terlama</option>
+                <option value="samples">Sampel terbanyak</option>
+              </select>
+            </div>
+
+            <div id="sessions-list" class="stack-sm"></div>
+          </div>
+
+          <!-- Compare Two Sessions -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Bandingkan Dua Sesi</h3>
+                <p class="muted-xs">Lihat perubahan ping dan area tanpa koneksi setelah memindahkan posisi router.</p>
+              </div>
+            </div>
+            <div class="compare-controls">
+              <select id="compare-a"></select>
+              <select id="compare-b"></select>
+              <button type="button" id="btn-run-compare" class="btn btn-primary btn-sm">Bandingkan</button>
+            </div>
+            <div id="compare-result" class="compare-result" hidden></div>
+          </div>
+
+          <!-- Selected Session Detail -->
+          <div id="session-detail-card" class="card" hidden>
+            <div class="card-head">
+              <div>
+                <h3 id="session-detail-title" class="card-title">Detail Sesi</h3>
+                <p id="session-detail-meta" class="muted-xs"></p>
+              </div>
+              <button type="button" id="btn-close-session-detail" class="btn btn-ghost btn-sm">Tutup</button>
+            </div>
+            <p id="session-detail-rec" class="detail-rec"></p>
+            <div id="session-detail-timeline" class="stack-sm"></div>
+            <div id="session-detail-segments" class="stack-sm"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Mobile Bottom Navigation -->
+      <nav class="bottom-nav" role="tablist" aria-label="Navigasi mobile">
+        <button type="button" class="bnav-item active" role="tab" data-view="overview" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Ringkasan</span>
+        </button>
+        <button type="button" class="bnav-item" role="tab" data-view="monitor" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Monitor</span>
+        </button>
+        <button type="button" class="bnav-item" role="tab" data-view="survey" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+          <span>Survei</span>
+        </button>
+        <button type="button" class="bnav-item" role="tab" data-view="map" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>Peta</span>
+        </button>
+        <button type="button" class="bnav-item" role="tab" data-view="history" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+          <span>Riwayat</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- MODAL: HUBUNGKAN HP (On-Demand Pairing, LAN & HTTPS Tunnel) -->
+  <div id="pair-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pair-modal-title" hidden>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="pair-modal-title">Hubungkan Perangkat (HP)</h2>
+        <button type="button" class="icon-btn" data-close-modal aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body stack-md">
+        <div class="pair-controls-box">
+          <div class="opt-head">
+            <div>
+              <strong>1. Koneksi Wi-Fi Lokal (LAN)</strong>
+              <p class="muted-xs">Aktifkan agar HP di Wi-Fi yang sama bisa terhubung langsung ke laptop.</p>
+            </div>
+            <button type="button" id="btn-toggle-lan" class="btn btn-secondary btn-sm">Aktifkan LAN</button>
+          </div>
+          <div class="opt-head">
+            <div>
+              <strong>2. Hubungkan lewat internet (Tunnel HTTPS)</strong>
+              <p class="muted-xs">Gunakan jika HP tidak bisa terhubung langsung lewat Wi-Fi (mis. Wi-Fi hotel/kantor). Koneksi melewati internet Cloudflare.</p>
+            </div>
+            <button type="button" id="btn-toggle-tunnel" class="btn btn-secondary btn-sm">Aktifkan</button>
+          </div>
+        </div>
+
+        <div class="qr-center">
+          <img id="qr-img" class="qr-img" alt="Kode QR untuk menghubungkan HP" width="196" height="196">
+          <div class="qr-meta">
+            <div class="muted-xs">Kode pairing berlaku 10 menit: <strong id="pair-code-display" class="mono">-</strong></div>
+            <div class="copy-row">
+              <input id="pair-url-input" type="text" readonly aria-label="Alamat pairing">
+              <button type="button" id="btn-copy-pair-url" class="btn btn-secondary btn-sm">Salin</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PENGATURAN -->
+  <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" hidden>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="settings-modal-title">Pengaturan</h2>
+        <button type="button" class="icon-btn" data-close-modal aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body stack-md">
+        <div class="opt-head">
+          <div>
+            <strong>Tampilan Tema</strong>
+            <p class="muted-xs">Pilih mode gelap atau terang.</p>
+          </div>
+          <button type="button" id="btn-settings-theme" class="btn btn-secondary btn-sm">Ganti Tema</button>
+        </div>
+        <div class="opt-head host-only">
+          <div>
+            <strong>Hapus Semua Data Lokal</strong>
+            <p class="muted-xs">Menghapus seluruh riwayat survei, titik tersimpan, dan foto dari laptop ini.</p>
+          </div>
+          <button type="button" id="btn-reset-all" class="btn btn-danger btn-sm">Hapus Semua</button>
+        </div>
+        <div class="opt-head companion-only" hidden>
+          <div>
+            <strong>Putuskan dari Laptop Utama</strong>
+            <p class="muted-xs">Mengakhiri sesi perangkat ini di laptop utama.</p>
+          </div>
+          <button type="button" id="btn-logout-companion" class="btn btn-danger btn-sm">Putuskan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TENTANG APLIKASI -->
+  <div id="about-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="about-modal-title" hidden>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="about-modal-title">Tentang Aero Network</h2>
+        <button type="button" class="icon-btn" data-close-modal aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body stack-sm">
+        <div class="brand-lockup">
+          <img src="/icon.svg" alt="" width="36" height="36">
+          <div>
+            <strong>Aero Network <span id="about-version">v2.0.0</span></strong>
+            <p class="muted-xs">Dikembangkan oleh Project I Soldev</p>
+          </div>
+        </div>
+        <p class="muted-sm">
+          Aplikasi lokal untuk menganalisis kualitas Wi-Fi, membedakan gangguan Wi-Fi vs router vs internet, serta melakukan survei lokasi multi-perangkat secara transparan.
+        </p>
+        <p class="muted-xs">
+          <strong>Privasi:</strong> Seluruh data disimpan lokal di perangkat utama dalam basis data SQLite. Koneksi LAN dan internet (Tunnel HTTPS) nonaktif secara default dan membutuhkan persetujuan serta kode pairing.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ACCESSIBLE CONFIRM / PROMPT DIALOG -->
+  <div id="dialog-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dialog-title" hidden>
+    <div class="modal-panel modal-sm">
+      <div class="modal-head">
+        <h2 id="dialog-title">Konfirmasi</h2>
+        <button type="button" class="icon-btn" data-close-modal aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body stack-md">
+        <p id="dialog-message" class="muted-sm"></p>
+        <div id="dialog-input-wrap" hidden>
+          <input id="dialog-input" type="text" maxlength="80">
+        </div>
+        <div class="dialog-actions">
+          <button type="button" id="dialog-cancel-btn" class="btn btn-ghost">Batal</button>
+          <button type="button" id="dialog-confirm-btn" class="btn btn-primary">Lanjutkan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERLAY: MODE LAYAR REDUP (OLED Pocket Mode) -->
+  <div id="pocket-overlay" class="pocket-overlay" role="dialog" aria-modal="true" aria-label="Mode layar redup" hidden>
+    <div class="pocket-inner">
+      <div class="pocket-top">
+        <span class="pocket-label">Mode Layar Redup</span>
+        <button type="button" id="btn-exit-pocket" class="btn btn-secondary">Keluar</button>
+      </div>
+      <div class="pocket-center">
+        <div id="pocket-metric" class="pocket-metric mono">-</div>
+        <div id="pocket-status" class="pocket-status">Memantau...</div>
+        <div id="pocket-spot" class="pocket-spot">Lokasi: -</div>
+      </div>
+      <div id="pocket-chips" class="pocket-chips">
+        <button type="button" class="pocket-chip" data-spot="Ruang Tamu">Ruang Tamu</button>
+        <button type="button" class="pocket-chip" data-spot="Kamar Tidur">Kamar Tidur</button>
+        <button type="button" class="pocket-chip" data-spot="Dapur">Dapur</button>
+        <button type="button" class="pocket-chip" data-spot="Lantai Dua">Lantai Dua</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/js/signal.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

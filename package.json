@@ -1,0 +1,18 @@
+{
+  "name": "aero-network",
+  "version": "2.0.0",
+  "description": "Local-first Windows Wi-Fi analyzer, layered network diagnostics, and multi-device walk survey by ASD Official.",
+  "author": "ASD Official",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/qa.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}
